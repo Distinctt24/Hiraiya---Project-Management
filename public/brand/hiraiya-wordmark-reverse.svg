@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="682" height="116" viewBox="0 0 682 116" role="img" aria-labelledby="title">
+  <title id="title">HIRAIYA</title>
+  <g fill="#F7EFE1">
+    <path d="M10 8H32V46H85V8H107V108H85V66H32V108H10Z"/>
+    <path d="M127 8H149V108H127Z"/>
+    <path fill-rule="evenodd" d="M169 8H224C247 8 261 20 261 39C261 55 251 65 235 69L262 108H237L209 70H191V108H169ZM191 28V51H223C232 51 239 47 239 39C239 32 233 28 223 28Z"/>
+  </g>
+  <g fill="#F47721">
+    <path d="M282 108L341 8H347L406 108H382L344 45L306 108ZM317 108L344 64L353 77L334 108Z"/>
+    <path d="M426 8H448V108H426Z"/>
+  </g>
+  <g fill="#F7EFE1">
+    <path d="M468 8H493L521 48L549 8H574L532 68V108H510V68Z"/>
+    <path d="M542 108L604 8H610L672 108H648L607 45L566 108ZM579 108L607 64L617 77L597 108Z"/>
+  </g>
+</svg>

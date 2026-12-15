@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  /* Official HIRAIYA Brand Palette (Brand Identity Deck Slide 7) */
+  --brand-slate: #354d5c;
+  --brand-slate-dark: #273a46;
+  --brand-slate-soft: #486476;
+  --brand-orange: #f47721;
+  --brand-orange-hover: #dc6414;
+  --brand-orange-soft: #fff2e8;
+  --brand-cream: #f4efdf;
+  --brand-cream-subtle: #faf7ee;
+
+  /* Surfaces & Borders */
+  --surface-card: #ffffff;
+  --border-subtle: #e3dec9;
+  --border-strong: #cfc8ae;
+
+  /* Typography */
+  --text-primary: #22323d;
+  --text-secondary: #425663;
+  --text-muted: #60727e;
+
+  /* Semantic Status Tokens */
+  --status-todo-bg: #f1f5f9;
+  --status-todo-fg: #475569;
+  --status-progress-bg: #eff6ff;
+  --status-progress-fg: #1d4ed8;
+  --status-review-bg: #fef3c7;
+  --status-review-fg: #b45309;
+  --status-completed-bg: #dcfce7;
+  --status-completed-fg: #15803d;
+  --status-overdue-bg: #fee2e2;
+  --status-overdue-fg: #b91c1c;
+}
+
+@theme inline {
+  --color-brand-slate: var(--brand-slate);
+  --color-brand-slate-dark: var(--brand-slate-dark);
+  --color-brand-slate-soft: var(--brand-slate-soft);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-orange-hover: var(--brand-orange-hover);
+  --color-brand-orange-soft: var(--brand-orange-soft);
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-cream-subtle: var(--brand-cream-subtle);
+
+  --color-surface-card: var(--surface-card);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html,
+body {
+  background-color: var(--brand-cream);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
