@@ -28,7 +28,7 @@ flowchart TB
    - **Middleware (`src/middleware.ts`):** Refreshes SSR cookies, blocks unauthenticated access, and immediately signs out deactivated accounts (`profiles.is_active = false`).
    - **Server Actions / Route Handlers (`src/actions/*`, `src/app/api/*`):** Verify `getAuthenticatedProfile()`, validate inputs with Zod (`src/lib/validations/*`), and check `src/lib/auth/permissions.ts`.
    - **PostgreSQL RLS & Triggers (`supabase/migrations/*`):** Enforce row-level isolation, immutable `activity_logs`, and privilege-escalation guards directly inside the database.
-4. **Zero Service-Role Exposure:** `SUPABASE_SERVICE_ROLE_KEY` is isolated strictly inside `src/lib/supabase/admin.ts` (`import "server-only"`) and used only for Admin user provisioning and Auth ban synchronization.
+4. **Zero Secret Key Exposure:** `SUPABASE_SECRET_KEY` (`sb_secret_...`) is isolated strictly inside `src/lib/supabase/admin.ts` (`import "server-only"`) and used only for Admin user provisioning and Auth ban synchronization.
 5. **No SQL Join Fan-Out in Analytics:** `src/lib/queries/analytics.ts` fetches `projects`, `milestones`, `tasks`, and `profiles` in parallel and aggregates them in pure TypeScript (`src/lib/utils/analytics-engine.ts`), eliminating duplicate counting and enabling deterministic unit tests.
 
 ---

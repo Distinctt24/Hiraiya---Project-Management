@@ -3,6 +3,7 @@ import { HiraiyaLogo } from "@/components/brand/HiraiyaLogo";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { sanitizeRedirectPath } from "@/lib/auth/permissions";
+import { isSupabasePublicConfigured } from "@/lib/supabase/env";
 
 export const metadata: Metadata = {
   title: "Sign In",
@@ -20,9 +21,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const nextPath = sanitizeRedirectPath(params.next, "/");
   const setupPending =
-    params.setup === "pending" ||
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    params.setup === "pending" || !isSupabasePublicConfigured();
   const callbackError = params.error === "auth_callback_failed";
   const accountInactive = params.error === "account_inactive";
 

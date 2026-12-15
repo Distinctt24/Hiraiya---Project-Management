@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccessDeniedBanner } from "@/components/dashboard/AccessDeniedBanner";
 import { DeadlineAlertCard } from "@/components/dashboard/DeadlineAlertCard";
 import { KpiGrid } from "@/components/dashboard/KpiGrid";
 import { ProjectPortfolioList } from "@/components/dashboard/ProjectPortfolioList";
@@ -11,16 +12,26 @@ export const metadata: Metadata = {
   title: "Project Dashboard",
 };
 
-export default async function DashboardPage() {
-  const [profile, data] = await Promise.all([
+interface DashboardPageProps {
+  searchParams: Promise<{
+    error?: string;
+  }>;
+}
+
+export default async function DashboardPage({ searchParams }: DashboardPageProps) {
+  const [params, profile, data] = await Promise.all([
+    searchParams,
     requireAuthenticatedProfile(),
     getDashboardData(),
   ]);
 
   const isOrgWide = canViewAllProjects(profile);
+  const showForbiddenBanner = params.error === "forbidden";
 
   return (
     <div className="space-y-6">
+      {showForbiddenBanner ? <AccessDeniedBanner /> : null}
+
       {/* Page Header */}
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>

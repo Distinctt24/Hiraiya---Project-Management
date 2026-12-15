@@ -50,8 +50,8 @@
 1. Import the GitHub repository into Vercel (Framework Preset: **Next.js**; Build Command: `npm run build`; Node.js: `20.x`).
 2. Configure Environment Variables in **Vercel → Project Settings → Environment Variables** (use **separate** Supabase projects for Preview vs. Production):
    - `NEXT_PUBLIC_SUPABASE_URL` (Production & Preview)
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production & Preview)
-   - `SUPABASE_SERVICE_ROLE_KEY` (Production & Preview — **Server-only**, never `NEXT_PUBLIC_`)
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Production & Preview, `sb_publishable_...`)
+   - `SUPABASE_SECRET_KEY` (Production & Preview — **Server-only**, `sb_secret_...`, never `NEXT_PUBLIC_`)
    - `NEXT_PUBLIC_APP_URL` (Production: `https://<prod-domain>`; Preview: staging URL)
 3. Enable **Vercel Deployment Protection** on Preview deployments so unauthenticated external users cannot access preview builds.
 

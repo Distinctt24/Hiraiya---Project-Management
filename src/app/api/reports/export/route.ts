@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canAccessAnalyticsAndReports } from "@/lib/auth/permissions";
 import { getAuthenticatedProfile } from "@/lib/auth/session";
 import { getAnalyticsReport } from "@/lib/queries/analytics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,6 +24,14 @@ export async function GET(request: Request) {
   const profile = await getAuthenticatedProfile();
   if (!profile) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Enforce role-based export governance independently of UI visibility
+  if (!canAccessAnalyticsAndReports(profile)) {
+    return NextResponse.json(
+      { error: "Forbidden: insufficient permissions to export reports." },
+      { status: 403 }
+    );
   }
 
   const { searchParams } = new URL(request.url);

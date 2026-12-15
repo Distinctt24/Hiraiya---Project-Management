@@ -71,6 +71,7 @@ describe("Supabase SQL Security & RLS Static Audit", () => {
     const adminPath = path.resolve(__dirname, "../src/lib/supabase/admin.ts");
     const adminContent = fs.readFileSync(adminPath, "utf-8");
     expect(adminContent).toContain('import "server-only"');
+    expect(adminContent).not.toContain("NEXT_PUBLIC_SUPABASE_SECRET_KEY");
     expect(adminContent).not.toContain("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");
   });
 });

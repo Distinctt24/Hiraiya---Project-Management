@@ -10,10 +10,10 @@ This guide documents how to connect this local-first repository to a local Supab
    ```powershell
    Copy-Item .env.example .env.local
    ```
-2. Populate `.env.local` with your Supabase project credentials from **Project Settings → API**:
+2. Populate `.env.local` with your Supabase project credentials from **Project Settings → API Keys**:
    - `NEXT_PUBLIC_SUPABASE_URL` — Your Supabase project URL (`https://<project-ref>.supabase.co`).
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Your Supabase public anon/publishable key.
-   - `SUPABASE_SERVICE_ROLE_KEY` — Server-only secret key (used strictly inside `src/lib/supabase/admin.ts` for Admin user provisioning). **Never expose this variable to the browser or commit `.env.local`.**
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Your Supabase publishable key (`sb_publishable_...`).
+   - `SUPABASE_SECRET_KEY` — Server-only secret key (`sb_secret_...`, used strictly inside `src/lib/supabase/admin.ts` for Admin user provisioning and Auth ban sync). **Never expose this variable to the browser or commit `.env.local`.**
    - `NEXT_PUBLIC_APP_URL` — `http://localhost:3000` locally, or your production Vercel URL.
 
 ---

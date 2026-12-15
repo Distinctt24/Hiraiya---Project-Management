@@ -111,6 +111,22 @@
   - `docs/technical/project-management-sop.md` (HIRAIYA operational SOP across all 7 lifecycle stages)
 - **Production Deployment Status:** Prepared and verified locally; awaiting authorized HIRAIYA operator execution against live Supabase & Vercel accounts.
 
+### Post-Audit UX & RBAC Refinement – Option A Finalized (Completed & Verified)
+- Added accessible HIRAIYA `AccessDeniedBanner` (`src/components/dashboard/AccessDeniedBanner.tsx`) rendered on `src/app/(dashboard)/page.tsx` whenever server-side `requireRole` redirects to `/?error=forbidden`, with a clean `/` dismiss link and zero sensitive-info leakage.
+- Implemented **Option A – Management-Focused Reporting**:
+  - Added `canAccessAnalyticsAndReports` in `src/lib/auth/permissions.ts` (`admin`, `project_manager`, `team_leader`).
+  - Filtered `Analytics` from `member` in `Sidebar.tsx` via `allowedRoles` in `src/components/layout/nav-items.ts` while retaining assigned-scope `Activity`, `Dashboard`, `Projects`, `Tasks`, `Deadlines`, and `Team` for `member`.
+  - Restricted `/analytics` server-side via `requireRole(["admin", "project_manager", "team_leader"])` (redirecting `member` to `/?error=forbidden`).
+  - Restricted `/api/reports/export` independently server-side, returning `HTTP 403` for authenticated `member` users while preserving `401` for unauthenticated/inactive sessions and PostgreSQL RLS scoping.
+- Expanded regression tests in `tests/rbac-permissions.test.ts` and `tests/security-regression.test.ts` covering all 4 roles.
+- Preserved all database migrations, RLS policies, auth architecture, and role definitions untouched.
+
+### Phase 7.1 – Account Provisioning Role Synchronization Fix (Completed & Verified)
+- Created `src/lib/auth/provision-user.ts` (`provisionAuthUserWithProfileSync`) and integrated it into `createUserAction` (`src/actions/team.ts`).
+- Immediately after `auth.admin.createUser()`, explicitly synchronizes and verifies `public.profiles` (`role`, `department`, `full_name`, `job_title`, `is_active = true`) to protect against GoTrue v2.199 firing `trg_auth_users_create_profile` before custom `app_metadata` is written.
+- Automatically rolls back (`auth.admin.deleteUser`) if profile synchronization fails, profile row is missing, or role/department mismatches, returning a sanitized error without leaving misconfigured accounts behind.
+- Added comprehensive regression suite (`tests/user-provisioning.test.ts`) covering all 4 roles, sync failure rollback, missing/mismatched profile rollback, duplicate emails, invalid roles, and unauthorized callers.
+
 ## Remaining Operator Actions (Post-Handover)
 - Create production Supabase project, run `npx supabase db push`, bootstrap initial Admin account, and configure Vercel production/preview environment variables per `docs/technical/deployment-and-recovery.md`.
 - Execute the post-deployment smoke-test checklist and promote CSP from Report-Only to enforcing.

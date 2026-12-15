@@ -76,7 +76,9 @@ export function Sidebar({ profile, onNavigate, showCloseButton = false }: Sideba
           Operations
         </p>
 
-        {DASHBOARD_NAV_ITEMS.map((item) => {
+        {DASHBOARD_NAV_ITEMS.filter(
+          (item) => !item.allowedRoles || item.allowedRoles.includes(profile.role)
+        ).map((item) => {
           const Icon = ICON_MAP[item.icon];
           const isActive =
             item.href === "/"

@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/rbac-permissions.test.ts tests/sql-security-audit.test.ts tests/dashboard-metrics.test.ts tests/project-milestone-validations.test.ts tests/task-validations.test.ts tests/collaboration-team.test.ts tests/analytics-engine.test.ts tests/security-regression.test.ts",
+    "test": "vitest run tests/rbac-permissions.test.ts tests/sql-security-audit.test.ts tests/dashboard-metrics.test.ts tests/project-milestone-validations.test.ts tests/task-validations.test.ts tests/collaboration-team.test.ts tests/analytics-engine.test.ts tests/security-regression.test.ts tests/user-provisioning.test.ts",
     "test:db": "vitest run tests/db-rls-integration.test.ts"
   },
   "dependencies": {

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isSupabasePublicConfigured } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sanitizeRedirectPath } from "@/lib/auth/permissions";
 import { loginSchema } from "@/lib/validations/auth";
@@ -26,11 +27,11 @@ export async function signInAction(
     };
   }
 
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (!isSupabasePublicConfigured()) {
     return {
       success: false,
       error:
-        "Supabase environment variables are not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.",
+        "Supabase environment variables are not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env.local.",
     };
   }
 
@@ -67,7 +68,7 @@ export async function signInAction(
 }
 
 export async function signOutAction(): Promise<void> {
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (isSupabasePublicConfigured()) {
     const supabase = await createSupabaseServerClient();
     await supabase.auth.signOut();
   }

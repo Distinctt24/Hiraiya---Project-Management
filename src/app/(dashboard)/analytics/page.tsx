@@ -18,7 +18,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { canViewAllProjects } from "@/lib/auth/permissions";
-import { requireAuthenticatedProfile } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
 import { getAnalyticsReport } from "@/lib/queries/analytics";
 import { formatShortDate } from "@/lib/utils/dates";
 import {
@@ -42,7 +42,7 @@ interface AnalyticsPageProps {
 
 export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps) {
   const params = await searchParams;
-  const profile = await requireAuthenticatedProfile();
+  const profile = await requireRole(["admin", "project_manager", "team_leader"]);
 
   const dateFrom = params.from ?? "";
   const dateTo = params.to ?? "";

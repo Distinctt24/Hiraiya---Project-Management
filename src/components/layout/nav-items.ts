@@ -1,3 +1,5 @@
+import type { UserRole } from "@/types/domain";
+
 export type NavIconKey =
   | "dashboard"
   | "projects"
@@ -12,6 +14,7 @@ export interface NavItem {
   href: string;
   icon: NavIconKey;
   ready: boolean;
+  allowedRoles?: UserRole[];
   phaseHint?: string;
 }
 
@@ -57,5 +60,6 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: "/analytics",
     icon: "analytics",
     ready: true,
+    allowedRoles: ["admin", "project_manager", "team_leader"],
   },
 ];

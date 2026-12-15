@@ -53,15 +53,24 @@ describe("Phase 8 Application Security Regression Suite", () => {
     expect(mwMain).toContain("account_inactive");
   });
 
-  it("enforces server-side auth, date validation, and no-store caching on CSV export API", () => {
+  it("enforces server-side auth, role check (403 for members), date validation, and no-store caching on CSV export API and /analytics", () => {
     const exportRoute = fs.readFileSync(
       path.join(SRC_DIR, "app/api/reports/export/route.ts"),
       "utf-8"
     );
+    const analyticsPage = fs.readFileSync(
+      path.join(SRC_DIR, "app/(dashboard)/analytics/page.tsx"),
+      "utf-8"
+    );
+
     expect(exportRoute).toContain("getAuthenticatedProfile()");
     expect(exportRoute).toContain("status: 401");
+    expect(exportRoute).toContain("canAccessAnalyticsAndReports(profile)");
+    expect(exportRoute).toContain("status: 403");
     expect(exportRoute).toContain("isValidIsoDateString");
     expect(exportRoute).toContain("no-store");
+
+    expect(analyticsPage).toContain('requireRole(["admin", "project_manager", "team_leader"])');
   });
 
   it("never imports Supabase admin client or service-role key in any Client Component", () => {
@@ -70,8 +79,25 @@ describe("Phase 8 Application Security Regression Suite", () => {
       const content = fs.readFileSync(file, "utf-8");
       if (content.startsWith('"use client"') || content.startsWith("'use client'")) {
         expect(content).not.toContain("supabase/admin");
+        expect(content).not.toContain("SUPABASE_SECRET_KEY");
         expect(content).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
       }
     }
+  });
+
+  it("renders accessible access-denied feedback on dashboard for ?error=forbidden redirects", () => {
+    const sessionFile = fs.readFileSync(path.join(SRC_DIR, "lib/auth/session.ts"), "utf-8");
+    const dashboardPage = fs.readFileSync(path.join(SRC_DIR, "app/(dashboard)/page.tsx"), "utf-8");
+    const bannerFile = fs.readFileSync(
+      path.join(SRC_DIR, "components/dashboard/AccessDeniedBanner.tsx"),
+      "utf-8"
+    );
+
+    expect(sessionFile).toContain('redirect("/?error=forbidden")');
+    expect(dashboardPage).toContain('params.error === "forbidden"');
+    expect(dashboardPage).toContain("<AccessDeniedBanner />");
+    expect(bannerFile).toContain('role="alert"');
+    expect(bannerFile).toContain('href="/"');
+    expect(bannerFile).not.toContain("SUPABASE_SECRET_KEY");
   });
 });

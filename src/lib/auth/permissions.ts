@@ -26,6 +26,13 @@ export function canViewAllProjects(actor: AuthActor | null | undefined): boolean
   return isAdminOrPm(actor);
 }
 
+export function canAccessAnalyticsAndReports(actor: AuthActor | null | undefined): boolean {
+  return (
+    isActiveActor(actor) &&
+    (actor.role === "admin" || actor.role === "project_manager" || actor.role === "team_leader")
+  );
+}
+
 export function canManageProjects(actor: AuthActor | null | undefined): boolean {
   return isAdminOrPm(actor);
 }

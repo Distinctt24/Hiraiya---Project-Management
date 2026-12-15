@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { canManageUsers } from "@/lib/auth/permissions";
+import { provisionAuthUserWithProfileSync } from "@/lib/auth/provision-user";
 import { getAuthenticatedProfile } from "@/lib/auth/session";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient, getSupabaseSecretKey } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createUserSchema, updateUserAccountSchema } from "@/lib/validations/team";
 import type { ActionResult } from "@/types/domain";
@@ -37,55 +38,58 @@ export async function createUserAction(
     };
   }
 
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!getSupabaseSecretKey()) {
     return {
       success: false,
       error:
-        "Server-side SUPABASE_SERVICE_ROLE_KEY is not configured in .env.local. Configure it to provision accounts.",
+        "Server-side SUPABASE_SECRET_KEY is not configured in .env.local. Configure it to provision accounts.",
     };
   }
 
   const adminClient = createSupabaseAdminClient();
-  const { data: createdAuth, error: authError } = await adminClient.auth.admin.createUser({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    email_confirm: true,
-    app_metadata: {
+  const provisioned = await provisionAuthUserWithProfileSync(
+    {
+      auth: adminClient.auth,
+      syncProfile: async (userId, fields) => {
+        const { data, error } = await adminClient
+          .from("profiles")
+          .update(fields)
+          .eq("id", userId)
+          .select("id, role, department, is_active")
+          .single();
+        return { data, error };
+      },
+    },
+    {
+      email: parsed.data.email,
+      password: parsed.data.password,
+      full_name: parsed.data.full_name,
       role: parsed.data.role,
       department: parsed.data.department,
-    },
-    user_metadata: {
-      full_name: parsed.data.full_name,
-    },
-  });
+      job_title: parsed.data.job_title,
+    }
+  );
 
-  if (authError || !createdAuth.user) {
+  if (!provisioned.success || !provisioned.userId) {
     return {
       success: false,
-      error: authError?.message ?? "Failed to create Supabase Auth user.",
+      error: provisioned.error ?? "Failed to provision account.",
     };
   }
 
   const supabase = await createSupabaseServerClient();
 
-  // Populate optional job_title on the auto-created profile row
-  if (parsed.data.job_title) {
-    await supabase
-      .from("profiles")
-      .update({ job_title: parsed.data.job_title })
-      .eq("id", createdAuth.user.id);
-  }
-
   await supabase.from("activity_logs").insert({
     project_id: null,
     entity_type: "user",
-    entity_id: createdAuth.user.id,
+    entity_id: provisioned.userId,
     action: "created",
     actor_id: actor.id,
     metadata: {
       name: parsed.data.full_name,
       email: parsed.data.email,
       role: parsed.data.role,
+      department: parsed.data.department,
     },
   });
 
@@ -154,10 +158,10 @@ export async function updateUserAccountAction(
     return { success: false, error: error.message };
   }
 
-  // Sync Supabase Auth ban state when service-role key is available so
+  // Sync Supabase Auth ban state when server secret key is available so
   // deactivated users' refresh tokens cannot mint new sessions.
   if (
-    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+    getSupabaseSecretKey() &&
     existing &&
     existing.is_active !== parsed.data.is_active
   ) {

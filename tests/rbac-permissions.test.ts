@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { DASHBOARD_NAV_ITEMS } from "@/components/layout/nav-items";
 import {
+  canAccessAnalyticsAndReports,
   canApproveTaskCompletion,
   canDeleteProject,
   canManageMilestones,
@@ -158,5 +160,34 @@ describe("RBAC Role & Privilege Boundaries", () => {
     expect(sanitizeRedirectPath("/\\evil.example")).toBe("/");
     expect(sanitizeRedirectPath("")).toBe("/");
     expect(sanitizeRedirectPath(null)).toBe("/");
+  });
+
+  it("enforces Option A analytics, CSV export, and sidebar visibility rules across all four roles", () => {
+    expect(canAccessAnalyticsAndReports(ADMIN)).toBe(true);
+    expect(canAccessAnalyticsAndReports(PM)).toBe(true);
+    expect(canAccessAnalyticsAndReports(LEAD)).toBe(true);
+    expect(canAccessAnalyticsAndReports(MEMBER)).toBe(false);
+    expect(canAccessAnalyticsAndReports(INACTIVE_ADMIN)).toBe(false);
+    expect(canAccessAnalyticsAndReports(null)).toBe(false);
+
+    const visibleForRole = (role: AuthActor["role"]) =>
+      DASHBOARD_NAV_ITEMS.filter(
+        (item) => !item.allowedRoles || item.allowedRoles.includes(role)
+      ).map((item) => item.label);
+
+    expect(visibleForRole("admin")).toContain("Analytics");
+    expect(visibleForRole("project_manager")).toContain("Analytics");
+    expect(visibleForRole("team_leader")).toContain("Analytics");
+    expect(visibleForRole("member")).not.toContain("Analytics");
+
+    // Member retains assigned-scope access to core operational modules including Activity
+    expect(visibleForRole("member")).toEqual([
+      "Dashboard",
+      "Projects",
+      "Tasks",
+      "Deadlines",
+      "Team",
+      "Activity",
+    ]);
   });
 });
