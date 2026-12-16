@@ -1,4 +1,4 @@
-import type { UserDepartment, UserRole } from "@/types/domain";
+import type { InternshipTeam, UserDepartment, UserRole } from "@/types/domain";
 
 export interface ProvisionUserParams {
   email: string;
@@ -6,6 +6,7 @@ export interface ProvisionUserParams {
   full_name: string;
   role: UserRole;
   department: UserDepartment;
+  team?: InternshipTeam | null;
   job_title: string | null;
 }
 
@@ -16,7 +17,7 @@ export interface ProvisionUserAdminClient {
         email: string;
         password: string;
         email_confirm: boolean;
-        app_metadata: { role: UserRole; department: UserDepartment };
+        app_metadata: { role: UserRole; department: UserDepartment; team: InternshipTeam | null };
         user_metadata: { full_name: string };
       }) => Promise<{ data: { user: { id: string } | null }; error: { message: string } | null }>;
       deleteUser: (id: string) => Promise<{ error: { message: string } | null }>;
@@ -28,10 +29,17 @@ export interface ProvisionUserAdminClient {
       full_name: string;
       role: UserRole;
       department: UserDepartment;
+      team: InternshipTeam | null;
       job_title: string | null;
     }
   ) => Promise<{
-    data: { id: string; role: UserRole; department: UserDepartment; is_active: boolean } | null;
+    data: {
+      id: string;
+      role: UserRole;
+      department: UserDepartment;
+      team?: InternshipTeam | null;
+      is_active: boolean;
+    } | null;
     error: { message: string } | null;
   }>;
 }
@@ -54,6 +62,8 @@ export async function provisionAuthUserWithProfileSync(
   client: ProvisionUserAdminClient,
   input: ProvisionUserParams
 ): Promise<ProvisionUserResult> {
+  const normalizedTeam: InternshipTeam | null = input.team ?? null;
+
   const { data: createdAuth, error: authError } = await client.auth.admin.createUser({
     email: input.email,
     password: input.password,
@@ -61,6 +71,7 @@ export async function provisionAuthUserWithProfileSync(
     app_metadata: {
       role: input.role,
       department: input.department,
+      team: normalizedTeam,
     },
     user_metadata: {
       full_name: input.full_name,
@@ -82,6 +93,7 @@ export async function provisionAuthUserWithProfileSync(
     full_name: input.full_name,
     role: input.role,
     department: input.department,
+    team: normalizedTeam,
     job_title: input.job_title,
   });
 
@@ -91,6 +103,7 @@ export async function provisionAuthUserWithProfileSync(
     synced.id === userId &&
     synced.role === input.role &&
     synced.department === input.department &&
+    (synced.team === undefined ? normalizedTeam === null : synced.team === normalizedTeam) &&
     synced.is_active === true;
 
   if (!isVerified) {

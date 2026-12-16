@@ -8,6 +8,16 @@ export type UserDepartment =
   | "operations"
   | "general";
 
+export const INTERNSHIP_TEAMS = [
+  "kizuna",
+  "kaizen",
+  "hikari",
+  "takumi",
+  "mirai",
+] as const;
+
+export type InternshipTeam = (typeof INTERNSHIP_TEAMS)[number];
+
 export type ServiceLine =
   | "digital_foundations"
   | "bespoke_experiences"
@@ -39,6 +49,22 @@ export const DEPARTMENT_LABELS: Record<UserDepartment, string> = {
   operations: "Operations",
   general: "General",
 };
+
+export const TEAM_LABELS: Record<InternshipTeam, string> = {
+  kizuna: "Kizuna",
+  kaizen: "Kaizen",
+  hikari: "Hikari",
+  takumi: "Takumi",
+  mirai: "Mirai",
+};
+
+export function isInternshipTeam(value: string | null | undefined): value is InternshipTeam {
+  return Boolean(value && (INTERNSHIP_TEAMS as readonly string[]).includes(value));
+}
+
+export function formatTeamLabel(team: InternshipTeam | null | undefined): string {
+  return team ? TEAM_LABELS[team] : "Unassigned";
+}
 
 export const SERVICE_LINE_LABELS: Record<ServiceLine, string> = {
   digital_foundations: "Digital Foundations",

@@ -8,6 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input, Select } from "@/components/ui/FormControls";
 import {
   DEPARTMENT_LABELS,
+  INTERNSHIP_TEAMS,
+  TEAM_LABELS,
   USER_ROLE_LABELS,
   type ActionResult,
   type UserDepartment,
@@ -82,7 +84,7 @@ export function CreateUserForm() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Select id="new_role" name="role" label="System Role" defaultValue="member">
               {(Object.keys(USER_ROLE_LABELS) as UserRole[]).map((role) => (
                 <option key={role} value={role}>
@@ -95,6 +97,23 @@ export function CreateUserForm() {
               {(Object.keys(DEPARTMENT_LABELS) as UserDepartment[]).map((dept) => (
                 <option key={dept} value={dept}>
                   {DEPARTMENT_LABELS[dept]}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select
+              id="new_team"
+              name="team"
+              label="Internship Team"
+              defaultValue=""
+              error={state.fieldErrors?.team?.[0]}
+            >
+              <option value="">Unassigned</option>
+              {INTERNSHIP_TEAMS.map((teamKey) => (
+                <option key={teamKey} value={teamKey}>
+                  {TEAM_LABELS[teamKey]}
                 </option>
               ))}
             </Select>

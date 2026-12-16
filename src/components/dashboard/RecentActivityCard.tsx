@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Activity } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -6,6 +7,10 @@ import { formatDateTime } from "@/lib/utils/dates";
 
 interface RecentActivityCardProps {
   items: DashboardActivityItem[];
+  title?: string;
+  description?: string;
+  viewAllHref?: string;
+  viewAllLabel?: string;
 }
 
 function describeActivity(item: DashboardActivityItem): string {
@@ -26,12 +31,28 @@ function describeActivity(item: DashboardActivityItem): string {
   return `${item.action.replaceAll("_", " ")} on ${title}`;
 }
 
-export function RecentActivityCard({ items }: RecentActivityCardProps) {
+export function RecentActivityCard({
+  items,
+  title = "Recent Activity",
+  description = "Immutable audit trail of project and task updates.",
+  viewAllHref,
+  viewAllLabel = "View all",
+}: RecentActivityCardProps) {
   return (
     <Card className="flex flex-col">
-      <CardHeader>
-        <CardTitle>Recent Activity</CardTitle>
-        <CardDescription>Immutable audit trail of project and task updates.</CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-4">
+        <div>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+        {viewAllHref ? (
+          <Link
+            href={viewAllHref}
+            className="text-xs font-semibold text-brand-orange hover:underline whitespace-nowrap"
+          >
+            {viewAllLabel}
+          </Link>
+        ) : null}
       </CardHeader>
       <CardContent className="flex-1">
         {items.length === 0 ? (

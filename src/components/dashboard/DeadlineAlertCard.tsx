@@ -9,21 +9,47 @@ import { TASK_STATUS_LABELS } from "@/types/domain";
 
 interface DeadlineAlertCardProps {
   items: DashboardDeadlineItem[];
+  title?: string;
+  description?: string;
+  viewAllHref?: string;
+  viewAllLabel?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  showAssignee?: boolean;
 }
 
-export function DeadlineAlertCard({ items }: DeadlineAlertCardProps) {
+export function DeadlineAlertCard({
+  items,
+  title = "Deadline Attention",
+  description = "Overdue deliverables and tasks due within the next 7 days.",
+  viewAllHref,
+  viewAllLabel = "All deadlines",
+  emptyTitle = "All deadlines are on track",
+  emptyDescription = "There are no overdue tasks or urgent deadlines in the next 7 days.",
+  showAssignee = true,
+}: DeadlineAlertCardProps) {
   return (
     <Card className="flex flex-col">
-      <CardHeader>
-        <CardTitle>Deadline Attention</CardTitle>
-        <CardDescription>Overdue deliverables and tasks due within the next 7 days.</CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-4">
+        <div>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
+        {viewAllHref ? (
+          <Link
+            href={viewAllHref}
+            className="text-xs font-semibold text-brand-orange hover:underline whitespace-nowrap"
+          >
+            {viewAllLabel}
+          </Link>
+        ) : null}
       </CardHeader>
       <CardContent className="flex-1">
         {items.length === 0 ? (
           <EmptyState
             icon={<CalendarClock className="h-5 w-5" />}
-            title="All deadlines are on track"
-            description="There are no overdue tasks or urgent deadlines in the next 7 days."
+            title={emptyTitle}
+            description={emptyDescription}
             className="py-8"
           />
         ) : (
@@ -43,9 +69,11 @@ export function DeadlineAlertCard({ items }: DeadlineAlertCardProps) {
                   >
                     {item.title}
                   </Link>
-                  <p className="text-xs text-text-muted">
-                    {item.assignee_name ? `Assigned to ${item.assignee_name}` : "Unassigned"}
-                  </p>
+                  {showAssignee ? (
+                    <p className="text-xs text-text-muted">
+                      {item.assignee_name ? `Assigned to ${item.assignee_name}` : "Unassigned"}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="flex shrink-0 flex-col items-end gap-1">

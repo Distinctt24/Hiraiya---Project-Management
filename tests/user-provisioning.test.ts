@@ -49,6 +49,7 @@ describe("Account Provisioning Role Synchronization & Rollback", () => {
         full_name: `Test ${tc.role}`,
         role: tc.role,
         department: tc.department,
+        team: null,
         job_title: null,
       });
       expect(deleteUser).not.toHaveBeenCalled();

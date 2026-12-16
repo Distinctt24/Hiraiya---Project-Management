@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Bell, Menu } from "lucide-react";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { HiraiyaLogo } from "@/components/brand/HiraiyaLogo";
+import { ROLE_WORKSPACE_META } from "@/components/layout/nav-items";
 import { Badge } from "@/components/ui/Badge";
-import { canViewAllProjects } from "@/lib/auth/permissions";
 import type { ProfileRow } from "@/types/database";
 import { USER_ROLE_LABELS } from "@/types/domain";
 
@@ -20,7 +20,7 @@ export function Header({
   unreadNotificationCount = 0,
   onOpenMobileMenu,
 }: HeaderProps) {
-  const isOrgScope = canViewAllProjects(profile);
+  const workspaceMeta = ROLE_WORKSPACE_META[profile.role];
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border-subtle bg-surface-card/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
@@ -41,11 +41,9 @@ export function Header({
 
         <div className="hidden items-center gap-2.5 lg:flex">
           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">
-            Workspace Scope:
+            Workspace:
           </span>
-          <Badge tone={isOrgScope ? "slate" : "neutral"}>
-            {isOrgScope ? "Organization Portfolio" : "Assigned Projects"}
-          </Badge>
+          <Badge tone={workspaceMeta.badgeTone}>{workspaceMeta.badgeLabel}</Badge>
         </div>
       </div>
 

@@ -21,7 +21,10 @@ export interface ProjectListItem extends ProjectRow {
 }
 
 export interface ProjectMemberWithProfile extends ProjectMemberRow {
-  profile: Pick<ProfileRow, "id" | "full_name" | "email" | "role" | "department" | "job_title">;
+  profile: Pick<
+    ProfileRow,
+    "id" | "full_name" | "email" | "role" | "department" | "team" | "job_title"
+  >;
 }
 
 export interface MilestoneWithCounts extends MilestoneRow {
@@ -38,7 +41,7 @@ export interface ProjectDetailData {
   members: ProjectMemberWithProfile[];
   availableProfiles: Pick<
     ProfileRow,
-    "id" | "full_name" | "email" | "role" | "department" | "job_title"
+    "id" | "full_name" | "email" | "role" | "department" | "team" | "job_title"
   >[];
   milestones: MilestoneWithCounts[];
   tasks: (TaskRow & { assignee_name: string | null })[];
@@ -154,7 +157,7 @@ export async function getProjectDetail(
       .order("assigned_at", { ascending: true }),
     supabase
       .from("profiles")
-      .select("id, full_name, email, role, department, job_title")
+      .select("id, full_name, email, role, department, team, job_title")
       .eq("is_active", true)
       .order("full_name", { ascending: true }),
     supabase

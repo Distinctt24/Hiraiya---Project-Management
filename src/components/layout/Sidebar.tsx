@@ -13,10 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { HiraiyaLogo } from "@/components/brand/HiraiyaLogo";
-import { DASHBOARD_NAV_ITEMS, type NavIconKey } from "@/components/layout/nav-items";
+import { getNavGroupsForRole, type NavIconKey } from "@/components/layout/nav-items";
 import { cn } from "@/lib/utils/cn";
 import type { ProfileRow } from "@/types/database";
-import { DEPARTMENT_LABELS, USER_ROLE_LABELS } from "@/types/domain";
+import { DEPARTMENT_LABELS, formatTeamLabel, USER_ROLE_LABELS } from "@/types/domain";
 
 const ICON_MAP: Record<NavIconKey, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
@@ -71,68 +71,74 @@ export function Sidebar({ profile, onNavigate, showCloseButton = false }: Sideba
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
-        <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cream/55">
-          Operations
-        </p>
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
+        {getNavGroupsForRole(profile.role).map((group) => (
+          <div key={group.heading} className="space-y-1">
+            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-cream/55">
+              {group.heading}
+            </p>
 
-        {DASHBOARD_NAV_ITEMS.filter(
-          (item) => !item.allowedRoles || item.allowedRoles.includes(profile.role)
-        ).map((item) => {
-          const Icon = ICON_MAP[item.icon];
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            {group.items.map((item) => {
+              const Icon = ICON_MAP[item.icon];
+              const basePath = item.href.split("?")[0];
+              const isActive =
+                basePath === "/"
+                  ? pathname === "/"
+                  : pathname === basePath || pathname.startsWith(`${basePath}/`);
 
-          if (!item.ready) {
-            return (
-              <div
-                key={item.href}
-                aria-disabled="true"
-                title={`Scheduled for ${item.phaseHint}`}
-                className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-brand-cream/45 select-none"
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              if (!item.ready) {
+                return (
+                  <div
+                    key={item.href}
+                    aria-disabled="true"
+                    title={`Scheduled for ${item.phaseHint}`}
+                    className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-brand-cream/45 select-none"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </span>
+                    {item.phaseHint ? (
+                      <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-brand-cream/50">
+                        {item.phaseHint}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              }
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-brand-slate-dark text-white"
+                      : "text-brand-cream/80 hover:bg-white/8 hover:text-white"
+                  )}
+                >
+                  {isActive ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-brand-orange"
+                    />
+                  ) : null}
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      isActive ? "text-brand-orange" : "text-brand-cream/70"
+                    )}
+                    aria-hidden="true"
+                  />
                   <span>{item.label}</span>
-                </span>
-                {item.phaseHint ? (
-                  <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-brand-cream/50">
-                    {item.phaseHint}
-                  </span>
-                ) : null}
-              </div>
-            );
-          }
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-brand-slate-dark text-white"
-                  : "text-brand-cream/80 hover:bg-white/8 hover:text-white"
-              )}
-            >
-              {isActive ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-brand-orange"
-                />
-              ) : null}
-              <Icon
-                className={cn("h-4 w-4 shrink-0", isActive ? "text-brand-orange" : "text-brand-cream/70")}
-                aria-hidden="true"
-              />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Signed-In Profile Summary */}
@@ -149,6 +155,11 @@ export function Sidebar({ profile, onNavigate, showCloseButton = false }: Sideba
             <p className="truncate text-xs text-brand-cream/65">
               {USER_ROLE_LABELS[profile.role]} · {DEPARTMENT_LABELS[profile.department]}
             </p>
+            {profile.team ? (
+              <p className="truncate text-[11px] font-medium text-brand-orange">
+                Team {formatTeamLabel(profile.team)}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

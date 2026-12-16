@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, Settings } from "lucide-react";
+import { ArrowLeft, Calendar, Pencil } from "lucide-react";
 import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
+import { DeleteProjectButton } from "@/components/projects/DeleteProjectButton";
 import { MilestoneManager } from "@/components/projects/MilestoneManager";
 import { ProjectTeamPanel } from "@/components/projects/ProjectTeamPanel";
 import { ProjectStatusBadge } from "@/components/projects/StatusBadges";
@@ -19,7 +20,7 @@ import {
 import { requireAuthenticatedProfile } from "@/lib/auth/session";
 import { getProjectDetail } from "@/lib/queries/projects";
 import { formatShortDate } from "@/lib/utils/dates";
-import { SERVICE_LINE_LABELS } from "@/types/domain";
+import { SERVICE_LINE_LABELS, TEAM_LABELS } from "@/types/domain";
 
 export const metadata: Metadata = {
   title: "Project Detail",
@@ -82,6 +83,11 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
               </span>
               <ProjectStatusBadge status={project.status} />
               <Badge tone="neutral">{SERVICE_LINE_LABELS[project.service_line]}</Badge>
+              {(project.assigned_teams ?? []).map((teamKey) => (
+                <Badge key={teamKey} tone="orange">
+                  Team {TEAM_LABELS[teamKey]}
+                </Badge>
+              ))}
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-brand-slate sm:text-3xl">
               {project.name}
@@ -99,13 +105,24 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           </div>
 
           {allowEditProject ? (
-            <Link
-              href={`/projects/${project.id}/settings`}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface-card px-4 text-sm font-medium text-brand-slate transition-colors hover:bg-brand-cream-subtle"
-            >
-              <Settings className="h-4 w-4" aria-hidden="true" />
-              <span>Project Settings</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/projects/${project.id}/settings`}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface-card px-4 text-sm font-medium text-brand-slate transition-colors hover:bg-brand-cream-subtle"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                <span>Edit Project</span>
+              </Link>
+              {project.status !== "archived" ? (
+                <DeleteProjectButton
+                  projectId={project.id}
+                  projectCode={project.code}
+                  projectName={project.name}
+                  redirectTo="list"
+                  variant="button"
+                />
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>
@@ -146,6 +163,9 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
               {tasks.filter((t) => t.status === "completed").length} of {tasks.length} tasks
               completed · {milestones.length} milestone{milestones.length === 1 ? "" : "s"}
             </p>
+            <p className="mt-1 text-[11px] text-text-muted">
+              Calculated automatically from Completed tasks ÷ Total tasks.
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -161,6 +181,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
 
           <ProjectTasksSection
             projectId={project.id}
+            projectAssignedTeams={project.assigned_teams ?? []}
             currentUserId={profile.id}
             tasks={tasks}
             milestones={milestones}
@@ -173,6 +194,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
         <div className="space-y-6 lg:col-span-5">
           <ProjectTeamPanel
             projectId={project.id}
+            assignedTeams={project.assigned_teams ?? []}
             members={members}
             availableProfiles={availableProfiles}
             canManageTeam={allowManageTeam}

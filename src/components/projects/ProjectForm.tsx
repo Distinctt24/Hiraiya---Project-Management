@@ -7,9 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/FormControls";
 import type { ProjectRow } from "@/types/database";
 import {
+  INTERNSHIP_TEAMS,
   PROJECT_STATUS_LABELS,
   SERVICE_LINE_LABELS,
+  TEAM_LABELS,
   type ActionResult,
+  type InternshipTeam,
   type ProjectStatus,
   type ServiceLine,
 } from "@/types/domain";
@@ -133,6 +136,36 @@ export function ProjectForm({ mode, project }: ProjectFormProps) {
           defaultValue={project?.target_end_date ?? ""}
           error={state.fieldErrors?.target_end_date?.[0]}
         />
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand-slate">
+          Assigned Internship Teams (Optional)
+        </p>
+        <p className="text-xs text-text-muted">
+          Select one or more teams responsible for this project. Individual access is still granted
+          explicitly through Project Team assignments.
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {INTERNSHIP_TEAMS.map((teamKey: InternshipTeam) => {
+            const isChecked = project?.assigned_teams?.includes(teamKey) ?? false;
+            return (
+              <label
+                key={teamKey}
+                className="flex items-center gap-2 rounded-lg border border-border-strong bg-surface-card px-3 py-2 text-xs font-medium text-brand-slate transition-colors hover:bg-brand-cream-subtle cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  name="assigned_teams"
+                  value={teamKey}
+                  defaultChecked={isChecked}
+                  className="h-4 w-4 rounded border-border-strong accent-brand-orange"
+                />
+                <span>{TEAM_LABELS[teamKey]}</span>
+              </label>
+            );
+          })}
+        </div>
       </div>
 
       <Textarea

@@ -13,7 +13,7 @@ import { canManageUsers } from "@/lib/auth/permissions";
 import { requireAuthenticatedProfile } from "@/lib/auth/session";
 import { getMemberProfileDetail } from "@/lib/queries/team";
 import { formatShortDate } from "@/lib/utils/dates";
-import { DEPARTMENT_LABELS, USER_ROLE_LABELS } from "@/types/domain";
+import { DEPARTMENT_LABELS, formatTeamLabel, USER_ROLE_LABELS } from "@/types/domain";
 
 export const metadata: Metadata = {
   title: "Member Profile",
@@ -53,6 +53,9 @@ export default async function MemberProfilePage({ params }: MemberProfilePagePro
                 {USER_ROLE_LABELS[member.role]}
               </Badge>
               <Badge tone="neutral">{DEPARTMENT_LABELS[member.department]}</Badge>
+              <Badge tone={member.team ? "orange" : "neutral"}>
+                Team: {formatTeamLabel(member.team)}
+              </Badge>
               <Badge tone={member.is_active ? "completed" : "overdue"}>
                 {member.is_active ? "Active" : "Inactive"}
               </Badge>

@@ -2,12 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { canManageProjects, canManageProjectTeam } from "@/lib/auth/permissions";
+import {
+  canArchiveProject,
+  canManageProjects,
+  canManageProjectTeam,
+} from "@/lib/auth/permissions";
 import { getAuthenticatedProfile } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   assignMemberSchema,
   createProjectSchema,
+  deleteProjectSchema,
   removeMemberSchema,
   updateProjectSchema,
 } from "@/lib/validations/project";
@@ -35,6 +40,7 @@ export async function createProjectAction(
     objectives: String(formData.get("objectives") ?? ""),
     service_line: String(formData.get("service_line") ?? ""),
     status: String(formData.get("status") ?? "pending"),
+    assigned_teams: formData.getAll("assigned_teams").map(String).filter(Boolean),
     start_date: String(formData.get("start_date") ?? ""),
     target_end_date: String(formData.get("target_end_date") ?? ""),
   });
@@ -108,6 +114,7 @@ export async function updateProjectAction(
     objectives: String(formData.get("objectives") ?? ""),
     service_line: String(formData.get("service_line") ?? ""),
     status: String(formData.get("status") ?? "pending"),
+    assigned_teams: formData.getAll("assigned_teams").map(String).filter(Boolean),
     start_date: String(formData.get("start_date") ?? ""),
     target_end_date: String(formData.get("target_end_date") ?? ""),
   });
@@ -156,6 +163,88 @@ export async function updateProjectAction(
   revalidatePath("/");
   revalidatePath("/projects");
   revalidatePath(`/projects/${project_id}`);
+  revalidatePath("/analytics");
+  revalidatePath("/activity");
+  return { success: true };
+}
+
+/**
+ * Safely deletes a project from active operations by archiving it (status = 'archived').
+ * Preserves immutable activity_logs and associated history without destructive CASCADE deletes.
+ * Authorized server-side for both Administrators and Project Managers.
+ */
+export async function deleteProjectAction(formData: FormData): Promise<ActionResult> {
+  const profile = await getAuthenticatedProfile();
+  if (!profile) {
+    return { success: false, error: "Authentication required." };
+  }
+  if (!canArchiveProject(profile)) {
+    return {
+      success: false,
+      error: "Only Administrators and Project Managers can delete projects.",
+    };
+  }
+
+  const parsed = deleteProjectSchema.safeParse({
+    project_id: String(formData.get("project_id") ?? ""),
+    redirect_to: String(formData.get("redirect_to") ?? "none"),
+  });
+
+  if (!parsed.success) {
+    return { success: false, error: "Invalid project deletion request." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+
+  const { data: existing, error: fetchError } = await supabase
+    .from("projects")
+    .select("id, code, name, status")
+    .eq("id", parsed.data.project_id)
+    .single();
+
+  if (fetchError || !existing) {
+    return { success: false, error: "Project not found or access denied." };
+  }
+
+  if (existing.status === "archived") {
+    return { success: true };
+  }
+
+  const { error } = await supabase
+    .from("projects")
+    .update({ status: "archived" })
+    .eq("id", existing.id);
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  await supabase.from("activity_logs").insert({
+    project_id: existing.id,
+    entity_type: "project",
+    entity_id: existing.id,
+    action: "archived",
+    actor_id: profile.id,
+    metadata: {
+      code: existing.code,
+      name: existing.name,
+      previous_status: existing.status,
+      reason: "deleted_from_active_portfolio",
+    },
+  });
+
+  revalidatePath("/");
+  revalidatePath("/projects");
+  revalidatePath(`/projects/${existing.id}`);
+  revalidatePath("/tasks");
+  revalidatePath("/deadlines");
+  revalidatePath("/analytics");
+  revalidatePath("/activity");
+
+  if (parsed.data.redirect_to === "list") {
+    redirect("/projects");
+  }
+
   return { success: true };
 }
 
@@ -171,6 +260,7 @@ export async function assignProjectMemberAction(
   const parsed = assignMemberSchema.safeParse({
     project_id: String(formData.get("project_id") ?? ""),
     user_id: String(formData.get("user_id") ?? ""),
+    selected_team: String(formData.get("selected_team") ?? ""),
     is_lead: formData.get("is_lead") === "on" || formData.get("is_lead") === "true",
   });
 
@@ -201,9 +291,23 @@ export async function assignProjectMemberAction(
 
   const { data: targetProfile } = await supabase
     .from("profiles")
-    .select("full_name")
+    .select("full_name, is_active, team")
     .eq("id", parsed.data.user_id)
     .single();
+
+  if (!targetProfile || !targetProfile.is_active) {
+    return {
+      success: false,
+      error: "Only active HIRAIYA personnel can be assigned to a project.",
+    };
+  }
+
+  if (parsed.data.selected_team && targetProfile.team !== parsed.data.selected_team) {
+    return {
+      success: false,
+      error: "The selected user does not belong to the chosen internship team.",
+    };
+  }
 
   const { data: inserted, error } = await supabase
     .from("project_members")

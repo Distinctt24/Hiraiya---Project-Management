@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FolderKanban, Plus, Search } from "lucide-react";
+import { FolderKanban, Pencil, Plus, Search } from "lucide-react";
+import { DeleteProjectButton } from "@/components/projects/DeleteProjectButton";
 import { ProjectStatusBadge } from "@/components/projects/StatusBadges";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -51,13 +52,15 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-orange">
-            Portfolio Directory
+            {canCreate ? "Portfolio Directory" : "Assigned Projects"}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-slate sm:text-3xl">
-            Projects
+            {canCreate ? "Projects" : "My Projects"}
           </h1>
           <p className="mt-1 text-sm text-text-muted">
-            Register projects, monitor delivery schedules, and manage phases across service lines.
+            {canCreate
+              ? "Register projects, monitor delivery schedules, and manage phases across service lines."
+              : "Projects assigned to you with real-time delivery schedules and progress."}
           </p>
         </div>
 
@@ -185,6 +188,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                   <TableHead>Milestones</TableHead>
                   <TableHead>Target Date</TableHead>
                   <TableHead className="min-w-[160px]">Progress</TableHead>
+                  {canCreate ? <TableHead className="text-right">Actions</TableHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -221,6 +225,27 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
                     <TableCell>
                       <ProgressBar value={project.progress_percentage} size="sm" />
                     </TableCell>
+                    {canCreate ? (
+                      <TableCell className="text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/projects/${project.id}/settings`}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface-card px-2.5 text-xs font-medium text-brand-slate transition-colors hover:bg-brand-cream-subtle"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Edit</span>
+                          </Link>
+                          {project.status !== "archived" ? (
+                            <DeleteProjectButton
+                              projectId={project.id}
+                              projectCode={project.code}
+                              projectName={project.name}
+                              variant="icon"
+                            />
+                          ) : null}
+                        </div>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               </TableBody>

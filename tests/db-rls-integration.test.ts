@@ -722,4 +722,55 @@ describe("PostgreSQL Live RLS, Triggers & Privilege Escalation Integration Tests
     expect(designProj.data?.some((p) => p.id === IDS.projAi)).toBe(false);
     expect(designTasks.data?.some((t) => t.project_id === IDS.projAi)).toBe(false);
   });
+
+  it("enforces Admin-only profile team assignment and ensures assigned_teams never grants project access", async () => {
+    const admin = await signInAs("admin@hiraiya.local");
+    const pm = await signInAs("pm@hiraiya.local");
+    const dev = await signInAs("dev@hiraiya.local");
+
+    try {
+      // 1. Member CANNOT modify their own profile.team (blocked by trg_profiles_guard_update)
+      const memberTeamUpdate = await dev
+        .from("profiles")
+        .update({ team: "takumi" })
+        .eq("id", IDS.dev);
+      expect(memberTeamUpdate.error).not.toBeNull();
+
+      // 2. Project Manager CANNOT modify another user's profile.team
+      const pmTeamUpdate = await pm
+        .from("profiles")
+        .update({ team: "takumi" })
+        .eq("id", IDS.dev)
+        .select("id, team");
+      expect(pmTeamUpdate.data ?? []).toHaveLength(0);
+
+      // 3. Admin CAN assign dev to Takumi
+      const { data: updatedDev, error: adminTeamErr } = await admin
+        .from("profiles")
+        .update({ team: "takumi" })
+        .eq("id", IDS.dev)
+        .select("id, team")
+        .single();
+      expect(adminTeamErr).toBeNull();
+      expect(updatedDev?.team).toBe("takumi");
+
+      // 4. PM assigns Takumi to HIR-002 (projWeb) — dev is NOT in project_members for HIR-002
+      const { error: projTeamErr } = await pm
+        .from("projects")
+        .update({ assigned_teams: ["takumi"] })
+        .eq("id", IDS.projWeb);
+      expect(projTeamErr).toBeNull();
+
+      // 5. Dev belongs to Takumi, yet MUST STILL NOT see HIR-002 without explicit project_members row
+      const { data: devProjects } = await dev
+        .from("projects")
+        .select("id")
+        .eq("id", IDS.projWeb);
+      expect(devProjects ?? []).toHaveLength(0);
+    } finally {
+      // Restore seeded state cleanly
+      await admin.from("profiles").update({ team: null }).eq("id", IDS.dev);
+      await admin.from("projects").update({ assigned_teams: [] }).eq("id", IDS.projWeb);
+    }
+  });
 });

@@ -37,10 +37,10 @@ export interface TaskListResult {
 
 export interface TaskDetailData {
   task: TaskRow;
-  project: Pick<ProjectRow, "id" | "code" | "name" | "status">;
+  project: Pick<ProjectRow, "id" | "code" | "name" | "status" | "assigned_teams">;
   milestone: Pick<MilestoneRow, "id" | "title"> | null;
   milestones: Pick<MilestoneRow, "id" | "title" | "sort_order">[];
-  projectMembers: Pick<ProfileRow, "id" | "full_name" | "role" | "department">[];
+  projectMembers: Pick<ProfileRow, "id" | "full_name" | "role" | "department" | "team">[];
   assigneeName: string | null;
   creatorName: string;
   activity: (ActivityLogRow & { actor_name: string })[];
@@ -95,20 +95,22 @@ export async function getTasksList(filters: TaskListFilters): Promise<TaskListRe
   const milestoneMap = new Map((milestonesRes.data ?? []).map((m) => [m.id, m.title]));
   const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p.full_name]));
 
-  let enriched: EnrichedTask[] = (tasksRes.data ?? []).map((t) => {
-    const proj = projectMap.get(t.project_id);
-    const overdue = isOverdue(t.due_date, t.status, now);
-    const dueSoon = !overdue && isDueSoon(t.due_date, t.status, 7, now);
-    return {
-      ...t,
-      project_code: proj?.code ?? "—",
-      project_name: proj?.name ?? "Unknown Project",
-      milestone_title: t.milestone_id ? (milestoneMap.get(t.milestone_id) ?? null) : null,
-      assignee_name: t.assignee_id ? (profileMap.get(t.assignee_id) ?? "Assigned") : null,
-      is_overdue: overdue,
-      is_due_soon: dueSoon,
-    };
-  });
+  let enriched: EnrichedTask[] = (tasksRes.data ?? [])
+    .filter((t) => projectMap.has(t.project_id))
+    .map((t) => {
+      const proj = projectMap.get(t.project_id);
+      const overdue = isOverdue(t.due_date, t.status, now);
+      const dueSoon = !overdue && isDueSoon(t.due_date, t.status, 7, now);
+      return {
+        ...t,
+        project_code: proj?.code ?? "—",
+        project_name: proj?.name ?? "Unknown Project",
+        milestone_title: t.milestone_id ? (milestoneMap.get(t.milestone_id) ?? null) : null,
+        assignee_name: t.assignee_id ? (profileMap.get(t.assignee_id) ?? "Assigned") : null,
+        is_overdue: overdue,
+        is_due_soon: dueSoon,
+      };
+    });
 
   if (filters.query && filters.query.trim().length > 0) {
     const q = filters.query.trim().toLowerCase();
@@ -151,7 +153,7 @@ export async function getTaskDetail(
   const [projectRes, milestonesRes, membersRes, profilesRes, activityRes] = await Promise.all([
     supabase
       .from("projects")
-      .select("id, code, name, status")
+      .select("id, code, name, status, assigned_teams")
       .eq("id", task.project_id)
       .single(),
     supabase
@@ -165,7 +167,7 @@ export async function getTaskDetail(
       .eq("project_id", task.project_id),
     supabase
       .from("profiles")
-      .select("id, full_name, role, department")
+      .select("id, full_name, role, department, team")
       .eq("is_active", true)
       .order("full_name", { ascending: true }),
     supabase

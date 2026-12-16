@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isOverdue } from "@/lib/utils/dates";
 import { isValidUuid } from "@/lib/utils/validation";
 import type { ProfileRow, ProjectRow, TaskRow } from "@/types/database";
-import type { UserRole } from "@/types/domain";
+import type { InternshipTeam, UserRole } from "@/types/domain";
 
 export interface TeamDirectoryMember extends ProfileRow {
   assigned_project_count: number;
@@ -13,6 +13,7 @@ export interface TeamDirectoryMember extends ProfileRow {
 
 export interface TeamDirectoryFilters {
   role?: UserRole | "all";
+  team?: InternshipTeam | "unassigned" | "all";
   status?: "active" | "inactive" | "all";
   query?: string;
 }
@@ -56,6 +57,13 @@ export async function getTeamDirectory(
 
   if (filters.role && filters.role !== "all") {
     profileQuery = profileQuery.eq("role", filters.role);
+  }
+  if (filters.team && filters.team !== "all") {
+    if (filters.team === "unassigned") {
+      profileQuery = profileQuery.is("team", null);
+    } else {
+      profileQuery = profileQuery.eq("team", filters.team);
+    }
   }
   if (filters.status === "active") {
     profileQuery = profileQuery.eq("is_active", true);

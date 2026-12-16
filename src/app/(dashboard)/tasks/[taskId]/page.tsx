@@ -7,6 +7,7 @@ import { TaskCommentsSection } from "@/components/collaboration/TaskCommentsSect
 import { RecentActivityCard } from "@/components/dashboard/RecentActivityCard";
 import { TaskPriorityBadge, TaskStatusBadge } from "@/components/tasks/TaskBadges";
 import { TaskForm } from "@/components/tasks/TaskForm";
+import { TaskProgressPanel } from "@/components/tasks/TaskProgressPanel";
 import { TaskStatusSelect } from "@/components/tasks/TaskStatusSelect";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -129,14 +130,8 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
               canUpdateStatus={allowStatusUpdate}
               canApproveCompletion={allowManage}
             />
-            <TaskCommentsSection
-            taskId={task.id}
-            currentUserId={profile.id}
-            isCurrentUserAdmin={isAdmin(profile)}
-            comments={comments}
-          />
 
-          {allowManage ? (
+            {allowManage ? (
               <form action={handleDelete}>
                 <Button type="submit" variant="danger" size="sm">
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -147,6 +142,15 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
           </div>
         </div>
       </div>
+
+      {/* Actionable Workflow & Progress Panel */}
+      <TaskProgressPanel
+        taskId={task.id}
+        currentStatus={task.status}
+        canUpdateStatus={allowStatusUpdate}
+        canApproveCompletion={allowManage}
+        isAssignee={task.assignee_id === profile.id}
+      />
 
       {/* Main Content */}
       <div className="grid gap-6 lg:grid-cols-12">
@@ -194,6 +198,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
                 <TaskForm
                   mode="edit"
                   projectId={project.id}
+                  projectAssignedTeams={project.assigned_teams ?? []}
                   task={task}
                   milestones={milestones}
                   assignees={projectMembers}

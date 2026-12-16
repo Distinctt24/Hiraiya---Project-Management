@@ -41,6 +41,14 @@ export function canDeleteProject(actor: AuthActor | null | undefined): boolean {
   return isAdmin(actor);
 }
 
+/**
+ * Safe project deletion (soft-delete via status = 'archived') preserves immutable
+ * activity_logs and is authorized for both Administrators and Project Managers.
+ */
+export function canArchiveProject(actor: AuthActor | null | undefined): boolean {
+  return canManageProjects(actor);
+}
+
 export function canManageProjectTeam(
   actor: AuthActor | null | undefined,
   isProjectMember: boolean

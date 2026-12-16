@@ -1,7 +1,19 @@
 import { z } from "zod";
+import { INTERNSHIP_TEAMS, type InternshipTeam } from "@/types/domain";
 
 const TASK_STATUSES = ["todo", "in_progress", "review", "completed"] as const;
 const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
+
+const optionalSelectedTeam = z
+  .string()
+  .trim()
+  .optional()
+  .transform((val) => (val && val.length > 0 ? val : null))
+  .refine(
+    (val): val is InternshipTeam | null =>
+      val === null || (INTERNSHIP_TEAMS as readonly string[]).includes(val),
+    { message: "Select a valid official HIRAIYA team." }
+  );
 
 const optionalUuid = z
   .string()
@@ -38,6 +50,7 @@ export const createTaskSchema = z.object({
   description: optionalText,
   status: z.enum(TASK_STATUSES).default("todo"),
   priority: z.enum(TASK_PRIORITIES).default("medium"),
+  selected_team: optionalSelectedTeam,
   assignee_id: optionalUuid,
   due_date: optionalDateString,
 });
@@ -54,6 +67,7 @@ export const updateTaskSchema = z.object({
   description: optionalText,
   status: z.enum(TASK_STATUSES),
   priority: z.enum(TASK_PRIORITIES),
+  selected_team: optionalSelectedTeam,
   assignee_id: optionalUuid,
   due_date: optionalDateString,
 });

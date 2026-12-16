@@ -8,6 +8,8 @@ import { Input, Select } from "@/components/ui/FormControls";
 import type { ProfileRow } from "@/types/database";
 import {
   DEPARTMENT_LABELS,
+  INTERNSHIP_TEAMS,
+  TEAM_LABELS,
   USER_ROLE_LABELS,
   type ActionResult,
   type UserDepartment,
@@ -84,13 +86,30 @@ export function EditUserAccountForm({ member, isSelf }: EditUserAccountFormProps
             </Select>
           </div>
 
-          <Input
-            id="edit_job_title"
-            name="job_title"
-            label="Job Title"
-            defaultValue={member.job_title ?? ""}
-            placeholder="e.g., Full-Stack Developer"
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select
+              id="edit_team"
+              name="team"
+              label="Internship Team"
+              defaultValue={member.team ?? ""}
+              error={state.fieldErrors?.team?.[0]}
+            >
+              <option value="">Unassigned</option>
+              {INTERNSHIP_TEAMS.map((teamKey) => (
+                <option key={teamKey} value={teamKey}>
+                  {TEAM_LABELS[teamKey]}
+                </option>
+              ))}
+            </Select>
+
+            <Input
+              id="edit_job_title"
+              name="job_title"
+              label="Job Title"
+              defaultValue={member.job_title ?? ""}
+              placeholder="e.g., Full-Stack Developer"
+            />
+          </div>
 
           <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-brand-cream-subtle/60 px-4 py-3">
             <div>

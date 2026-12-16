@@ -20,10 +20,40 @@ function revalidateTaskPaths(projectId: string, taskId?: string) {
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/tasks");
   revalidatePath("/deadlines");
+  revalidatePath("/analytics");
   revalidatePath("/activity");
   revalidatePath("/notifications");
   if (taskId) {
     revalidatePath(`/tasks/${taskId}`);
+  }
+}
+
+/**
+ * Ensures an assigned user is a member of the task's project so RLS and task status
+ * transitions work reliably for Members and Team Leaders.
+ * Safe because callers have already passed `canManageTasks` (= `canManageProjectTeam`).
+ */
+async function ensureAssigneeProjectMembership(params: {
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+  projectId: string;
+  assigneeId: string | null;
+  assignedBy: string;
+}) {
+  if (!params.assigneeId) return;
+  const { data: existingMember } = await params.supabase
+    .from("project_members")
+    .select("id")
+    .eq("project_id", params.projectId)
+    .eq("user_id", params.assigneeId)
+    .maybeSingle();
+
+  if (!existingMember) {
+    await params.supabase.from("project_members").insert({
+      project_id: params.projectId,
+      user_id: params.assigneeId,
+      is_lead: false,
+      assigned_by: params.assignedBy,
+    });
   }
 }
 
@@ -43,6 +73,7 @@ export async function createTaskAction(
     description: String(formData.get("description") ?? ""),
     status: String(formData.get("status") ?? "todo"),
     priority: String(formData.get("priority") ?? "medium"),
+    selected_team: String(formData.get("selected_team") ?? ""),
     assignee_id: String(formData.get("assignee_id") ?? ""),
     due_date: String(formData.get("due_date") ?? ""),
   });
@@ -71,10 +102,57 @@ export async function createTaskAction(
     };
   }
 
+  const { selected_team, ...taskInsertFields } = parsed.data;
+
+  if (taskInsertFields.assignee_id) {
+    const { data: targetProfile } = await supabase
+      .from("profiles")
+      .select("id, is_active, team, role")
+      .eq("id", taskInsertFields.assignee_id)
+      .single();
+
+    if (!targetProfile || !targetProfile.is_active) {
+      return {
+        success: false,
+        error: "Only active HIRAIYA personnel can be assigned to tasks.",
+      };
+    }
+
+    if (selected_team && targetProfile.team !== selected_team) {
+      return {
+        success: false,
+        error: "The selected assignee does not belong to the selected internship team.",
+      };
+    }
+
+    const { data: projectRow } = await supabase
+      .from("projects")
+      .select("assigned_teams")
+      .eq("id", taskInsertFields.project_id)
+      .single();
+
+    const assignedTeams = projectRow?.assigned_teams ?? [];
+    if (assignedTeams.length > 0 && targetProfile.role !== "admin" && targetProfile.role !== "project_manager") {
+      const { data: targetMembership } = await supabase
+        .from("project_members")
+        .select("id")
+        .eq("project_id", taskInsertFields.project_id)
+        .eq("user_id", targetProfile.id)
+        .maybeSingle();
+
+      if (!targetMembership && (!targetProfile.team || !assignedTeams.includes(targetProfile.team))) {
+        return {
+          success: false,
+          error: "Selected assignee must belong to one of the project's assigned teams or already be a project member.",
+        };
+      }
+    }
+  }
+
   const { data: created, error } = await supabase
     .from("tasks")
     .insert({
-      ...parsed.data,
+      ...taskInsertFields,
       created_by: profile.id,
     })
     .select("id, title, assignee_id, status, priority")
@@ -83,6 +161,13 @@ export async function createTaskAction(
   if (error || !created) {
     return { success: false, error: error?.message ?? "Failed to create task." };
   }
+
+  await ensureAssigneeProjectMembership({
+    supabase,
+    projectId: parsed.data.project_id,
+    assigneeId: created.assignee_id,
+    assignedBy: profile.id,
+  });
 
   await supabase.from("activity_logs").insert({
     project_id: parsed.data.project_id,
@@ -129,6 +214,7 @@ export async function updateTaskAction(
     description: String(formData.get("description") ?? ""),
     status: String(formData.get("status") ?? "todo"),
     priority: String(formData.get("priority") ?? "medium"),
+    selected_team: String(formData.get("selected_team") ?? ""),
     assignee_id: String(formData.get("assignee_id") ?? ""),
     due_date: String(formData.get("due_date") ?? ""),
   });
@@ -167,7 +253,53 @@ export async function updateTaskAction(
     };
   }
 
-  const { task_id, project_id, ...fields } = parsed.data;
+  const { task_id, project_id, selected_team, ...fields } = parsed.data;
+
+  if (fields.assignee_id) {
+    const { data: targetProfile } = await supabase
+      .from("profiles")
+      .select("id, is_active, team, role")
+      .eq("id", fields.assignee_id)
+      .single();
+
+    if (!targetProfile || !targetProfile.is_active) {
+      return {
+        success: false,
+        error: "Only active HIRAIYA personnel can be assigned to tasks.",
+      };
+    }
+
+    if (selected_team && targetProfile.team !== selected_team) {
+      return {
+        success: false,
+        error: "The selected assignee does not belong to the selected internship team.",
+      };
+    }
+
+    const { data: projectRow } = await supabase
+      .from("projects")
+      .select("assigned_teams")
+      .eq("id", project_id)
+      .single();
+
+    const assignedTeams = projectRow?.assigned_teams ?? [];
+    if (assignedTeams.length > 0 && targetProfile.role !== "admin" && targetProfile.role !== "project_manager") {
+      const { data: targetMembership } = await supabase
+        .from("project_members")
+        .select("id")
+        .eq("project_id", project_id)
+        .eq("user_id", targetProfile.id)
+        .maybeSingle();
+
+      if (!targetMembership && (!targetProfile.team || !assignedTeams.includes(targetProfile.team))) {
+        return {
+          success: false,
+          error: "Selected assignee must belong to one of the project's assigned teams or already be a project member.",
+        };
+      }
+    }
+  }
+
   const { data: updated, error } = await supabase
     .from("tasks")
     .update(fields)
@@ -178,6 +310,15 @@ export async function updateTaskAction(
 
   if (error || !updated) {
     return { success: false, error: error?.message ?? "Failed to update task." };
+  }
+
+  if (existing.assignee_id !== updated.assignee_id && updated.assignee_id) {
+    await ensureAssigneeProjectMembership({
+      supabase,
+      projectId: project_id,
+      assigneeId: updated.assignee_id,
+      assignedBy: profile.id,
+    });
   }
 
   // Record specific, auditable activity entries

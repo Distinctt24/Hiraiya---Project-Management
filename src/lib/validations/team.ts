@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INTERNSHIP_TEAMS, type InternshipTeam } from "@/types/domain";
 
 const USER_ROLES = ["admin", "project_manager", "team_leader", "member"] as const;
 const USER_DEPARTMENTS = [
@@ -9,6 +10,17 @@ const USER_DEPARTMENTS = [
   "operations",
   "general",
 ] as const;
+
+const optionalTeamSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine(
+    (v): v is InternshipTeam | null =>
+      v === null || (INTERNSHIP_TEAMS as readonly string[]).includes(v),
+    { message: "Select one of the five official HIRAIYA teams or leave unassigned." }
+  );
 
 export const createUserSchema = z.object({
   email: z
@@ -27,6 +39,7 @@ export const createUserSchema = z.object({
     .max(72, "Password must be 72 characters or fewer."),
   role: z.enum(USER_ROLES),
   department: z.enum(USER_DEPARTMENTS),
+  team: optionalTeamSchema,
   job_title: z
     .string()
     .trim()
@@ -39,6 +52,7 @@ export const updateUserAccountSchema = z.object({
   user_id: z.string().uuid("Invalid user ID."),
   role: z.enum(USER_ROLES),
   department: z.enum(USER_DEPARTMENTS),
+  team: optionalTeamSchema,
   job_title: z
     .string()
     .trim()

@@ -23,19 +23,41 @@ const PROJECT_STATUS_TONE: Record<ProjectStatus, BadgeTone> = {
 
 interface ProjectPortfolioListProps {
   projects: DashboardProjectItem[];
+  title?: string;
+  description?: string;
+  viewAllHref?: string;
+  viewAllLabel?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
-export function ProjectPortfolioList({ projects }: ProjectPortfolioListProps) {
+export function ProjectPortfolioList({
+  projects,
+  title = "Project Portfolio",
+  description = "Live completion progress calculated automatically from task status updates.",
+  viewAllHref,
+  viewAllLabel = "View all",
+  emptyTitle = "No projects in your workspace yet",
+  emptyDescription = "Projects assigned to you or registered by Project Management will appear here with real-time delivery progress.",
+}: ProjectPortfolioListProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-4">
         <div>
-          <CardTitle>Project Portfolio</CardTitle>
-          <CardDescription>
-            Live completion progress calculated automatically from task status updates.
-          </CardDescription>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
         </div>
-        <Badge tone="neutral">{projects.length} total</Badge>
+        <div className="flex items-center gap-2.5">
+          <Badge tone="neutral">{projects.length} total</Badge>
+          {viewAllHref ? (
+            <Link
+              href={viewAllHref}
+              className="text-xs font-semibold text-brand-orange hover:underline whitespace-nowrap"
+            >
+              {viewAllLabel}
+            </Link>
+          ) : null}
+        </div>
       </CardHeader>
 
       <CardContent className="p-0">
@@ -43,8 +65,8 @@ export function ProjectPortfolioList({ projects }: ProjectPortfolioListProps) {
           <div className="p-6">
             <EmptyState
               icon={<FolderKanban className="h-5 w-5" />}
-              title="No projects in your workspace yet"
-              description="Projects assigned to you or registered by Project Management will appear here with real-time delivery progress."
+              title={emptyTitle}
+              description={emptyDescription}
             />
           </div>
         ) : (

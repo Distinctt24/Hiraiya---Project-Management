@@ -27,6 +27,7 @@ export async function createUserAction(
     password: String(formData.get("password") ?? ""),
     role: String(formData.get("role") ?? "member"),
     department: String(formData.get("department") ?? "general"),
+    team: String(formData.get("team") ?? ""),
     job_title: String(formData.get("job_title") ?? ""),
   });
 
@@ -55,7 +56,7 @@ export async function createUserAction(
           .from("profiles")
           .update(fields)
           .eq("id", userId)
-          .select("id, role, department, is_active")
+          .select("id, role, department, team, is_active")
           .single();
         return { data, error };
       },
@@ -66,6 +67,7 @@ export async function createUserAction(
       full_name: parsed.data.full_name,
       role: parsed.data.role,
       department: parsed.data.department,
+      team: parsed.data.team,
       job_title: parsed.data.job_title,
     }
   );
@@ -90,9 +92,11 @@ export async function createUserAction(
       email: parsed.data.email,
       role: parsed.data.role,
       department: parsed.data.department,
+      team: parsed.data.team,
     },
   });
 
+  revalidatePath("/");
   revalidatePath("/team");
   revalidatePath("/activity");
   return { success: true };
@@ -114,6 +118,7 @@ export async function updateUserAccountAction(
     user_id: String(formData.get("user_id") ?? ""),
     role: String(formData.get("role") ?? ""),
     department: String(formData.get("department") ?? ""),
+    team: String(formData.get("team") ?? ""),
     job_title: String(formData.get("job_title") ?? ""),
     is_active: formData.get("is_active") === "true" || formData.get("is_active") === "on",
   });
@@ -140,7 +145,7 @@ export async function updateUserAccountAction(
 
   const { data: existing } = await supabase
     .from("profiles")
-    .select("full_name, role, is_active")
+    .select("full_name, role, team, is_active")
     .eq("id", parsed.data.user_id)
     .single();
 
@@ -149,6 +154,7 @@ export async function updateUserAccountAction(
     .update({
       role: parsed.data.role,
       department: parsed.data.department,
+      team: parsed.data.team,
       job_title: parsed.data.job_title,
       is_active: parsed.data.is_active,
     })

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INTERNSHIP_TEAMS, type InternshipTeam } from "@/types/domain";
 
 const SERVICE_LINES = [
   "digital_foundations",
@@ -32,6 +33,17 @@ const optionalText = z
   .optional()
   .transform((val) => (val && val.length > 0 ? val : null));
 
+const optionalSelectedTeam = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : null))
+  .refine(
+    (v): v is InternshipTeam | null =>
+      v === null || (INTERNSHIP_TEAMS as readonly string[]).includes(v),
+    { message: "Select a valid official HIRAIYA team." }
+  );
+
 const baseProjectSchema = z.object({
   code: z
     .string()
@@ -49,6 +61,7 @@ const baseProjectSchema = z.object({
     errorMap: () => ({ message: "Select a valid HIRAIYA service line." }),
   }),
   status: z.enum(PROJECT_STATUSES).default("pending"),
+  assigned_teams: z.array(z.enum(INTERNSHIP_TEAMS)).default([]),
   start_date: optionalDateString,
   target_end_date: optionalDateString,
 });
@@ -86,12 +99,18 @@ export const updateProjectSchema = baseProjectSchema
 export const assignMemberSchema = z.object({
   project_id: z.string().uuid("Invalid project ID."),
   user_id: z.string().uuid("Select a valid team member."),
+  selected_team: optionalSelectedTeam,
   is_lead: z.boolean().default(false),
 });
 
 export const removeMemberSchema = z.object({
   project_id: z.string().uuid("Invalid project ID."),
   user_id: z.string().uuid("Invalid user ID."),
+});
+
+export const deleteProjectSchema = z.object({
+  project_id: z.string().uuid("Invalid project ID."),
+  redirect_to: z.enum(["list", "none"]).default("none"),
 });
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;

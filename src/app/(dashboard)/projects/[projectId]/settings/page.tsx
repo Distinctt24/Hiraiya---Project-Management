@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { DeleteProjectButton } from "@/components/projects/DeleteProjectButton";
 import { ProjectForm } from "@/components/projects/ProjectForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth/session";
@@ -56,6 +57,30 @@ export default async function ProjectSettingsPage({ params }: ProjectSettingsPag
           <ProjectForm mode="edit" project={detail.project} />
         </CardContent>
       </Card>
+
+      {detail.project.status !== "archived" ? (
+        <Card className="border-red-200/80">
+          <CardHeader>
+            <CardTitle className="text-red-800">Delete Project</CardTitle>
+            <CardDescription>
+              Remove this project from active portfolio listings, dashboards, and active task views.
+              Immutable activity audit logs are preserved.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-text-muted">
+              Authorized for Administrators and Project Managers only.
+            </p>
+            <DeleteProjectButton
+              projectId={detail.project.id}
+              projectCode={detail.project.code}
+              projectName={detail.project.name}
+              redirectTo="list"
+              variant="button"
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

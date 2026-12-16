@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatShortDate, isOverdue } from "@/lib/utils/dates";
 import type { MilestoneRow, ProfileRow, TaskRow } from "@/types/database";
+import type { InternshipTeam } from "@/types/domain";
 
 interface ProjectTaskItem extends TaskRow {
   assignee_name: string | null;
@@ -20,16 +21,18 @@ interface ProjectTaskItem extends TaskRow {
 
 interface ProjectTasksSectionProps {
   projectId: string;
+  projectAssignedTeams?: InternshipTeam[];
   currentUserId: string;
   tasks: ProjectTaskItem[];
   milestones: Pick<MilestoneRow, "id" | "title" | "sort_order">[];
-  assignees: Pick<ProfileRow, "id" | "full_name" | "role" | "department">[];
+  assignees: Pick<ProfileRow, "id" | "full_name" | "role" | "department" | "team">[];
   canManageTasks: boolean;
   isCurrentUserMember: boolean;
 }
 
 export function ProjectTasksSection({
   projectId,
+  projectAssignedTeams = [],
   currentUserId,
   tasks,
   milestones,
@@ -87,6 +90,7 @@ export function ProjectTasksSection({
             <TaskForm
               mode="create"
               projectId={projectId}
+              projectAssignedTeams={projectAssignedTeams}
               milestones={milestones}
               assignees={assignees}
               onCancel={() => setShowCreate(false)}

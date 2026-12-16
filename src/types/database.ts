@@ -1,4 +1,5 @@
 import type {
+  InternshipTeam,
   MilestoneStatus,
   ProjectStatus,
   ServiceLine,
@@ -29,6 +30,7 @@ export type Database = {
           full_name: string;
           role: UserRole;
           department: UserDepartment;
+          team: InternshipTeam | null;
           job_title: string | null;
           is_active: boolean;
           created_at: string;
@@ -40,6 +42,7 @@ export type Database = {
           full_name: string;
           role?: UserRole;
           department?: UserDepartment;
+          team?: InternshipTeam | null;
           job_title?: string | null;
           is_active?: boolean;
           created_at?: string;
@@ -51,6 +54,7 @@ export type Database = {
           full_name?: string;
           role?: UserRole;
           department?: UserDepartment;
+          team?: InternshipTeam | null;
           job_title?: string | null;
           is_active?: boolean;
           created_at?: string;
@@ -67,6 +71,7 @@ export type Database = {
           objectives: string | null;
           service_line: ServiceLine;
           status: ProjectStatus;
+          assigned_teams: InternshipTeam[];
           start_date: string | null;
           target_end_date: string | null;
           completed_at: string | null;
@@ -83,6 +88,7 @@ export type Database = {
           objectives?: string | null;
           service_line: ServiceLine;
           status?: ProjectStatus;
+          assigned_teams?: InternshipTeam[];
           start_date?: string | null;
           target_end_date?: string | null;
           completed_at?: string | null;
@@ -99,6 +105,7 @@ export type Database = {
           objectives?: string | null;
           service_line?: ServiceLine;
           status?: ProjectStatus;
+          assigned_teams?: InternshipTeam[];
           start_date?: string | null;
           target_end_date?: string | null;
           completed_at?: string | null;
@@ -458,6 +465,7 @@ export type Database = {
     Enums: {
       user_role: UserRole;
       user_department: UserDepartment;
+      internship_team: InternshipTeam;
       service_line: ServiceLine;
       project_status: ProjectStatus;
       milestone_status: MilestoneStatus;
